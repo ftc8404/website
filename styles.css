@@ -179,3 +179,86 @@ input.field, textarea.field {
   0%, 100% { transform: rotate(45deg) translateY(-2px); opacity: 0.6; }
   50% { transform: rotate(45deg) translateY(2px); opacity: 1; }
 }
+
+/* ---------- Visual polish layer (CSS only; no per-frame cost) ---------- */
+:root { --cyan-hi: #8fdcff; --card: rgba(13, 19, 25, 0.78); --shadow: 0 10px 30px rgba(0,0,0,.35); }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+::selection { background: rgba(85,198,246,.35); color: #fff; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 6px; }
+a { text-underline-offset: 3px; }
+a:hover { color: var(--cyan-hi); }
+img { max-width: 100%; height: auto; }
+
+/* Header + nav */
+.brand b { letter-spacing: .08em; }
+nav.main a { border-radius: 8px; padding: 6px 10px; transition: color .2s, background-color .2s; border-bottom: 0; position: relative; }
+nav.main a:hover { background: rgba(85,198,246,.08); }
+nav.main a[aria-current="page"] { background: var(--cyan-dim); }
+nav.main a[aria-current="page"]::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: 1px; height: 2px;
+  border-radius: 2px; background: var(--cyan);
+}
+@media (max-width: 760px) {
+  .header-in { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 16px 6px; }
+  .brand img { height: 36px; width: 36px; }
+  .brand b { font-size: 18px; }
+  nav.main {
+    flex-wrap: nowrap; justify-content: space-between; gap: 2px;
+    overflow-x: auto; scrollbar-width: none; margin: 0 -6px;
+  }
+  nav.main::-webkit-scrollbar { display: none; }
+  nav.main a { font-size: 14px; padding: 6px 8px; white-space: nowrap; }
+}
+
+/* Section hierarchy */
+.section { padding: clamp(40px, 7vw, 72px) 0; }
+.section + .section { border-top: 1px solid var(--line); }
+.section h2 { font-size: clamp(24px, 3.4vw, 34px); line-height: 1.2; letter-spacing: .03em; margin-bottom: 12px; }
+.section h2::after {
+  content: ""; display: block; width: 56px; height: 3px; margin-top: 12px;
+  border-radius: 3px; background: linear-gradient(90deg, var(--cyan), transparent);
+}
+.section .lede { font-size: clamp(16px, 1.6vw, 18px); line-height: 1.65; margin-bottom: 28px; color: #b4c6d2; }
+.grid { gap: clamp(14px, 2vw, 22px); }
+@media (min-width: 861px) and (max-width: 1040px) { .grid.three { grid-template-columns: repeat(2, 1fr); } }
+
+/* Cards: solid-ish fill so text stays legible over the plexus labels */
+.card {
+  background: var(--card); border-radius: var(--radius-m); padding: 22px;
+  box-shadow: var(--shadow);
+  transition: border-color .25s ease, transform .25s ease;
+}
+.card:hover { border-color: rgba(85,198,246,.35); transform: translateY(-2px); }
+.card h3 { font-size: 18px; line-height: 1.35; letter-spacing: .01em; }
+.card p + p { margin-top: 8px; }
+.card ul { margin-left: 0; list-style: none; }
+.card ul li { position: relative; padding-left: 18px; }
+.card ul li::before {
+  content: ""; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px rgba(85,198,246,.6);
+}
+.eyebrow { letter-spacing: .06em; background: rgba(85,198,246,.08); }
+.member-photo { border-radius: 12px; }
+.member-name { color: var(--cyan-hi); }
+.fun-fact { padding-top: 8px; border-top: 1px dashed var(--line); }
+.robot-photo { border-radius: 12px; }
+.team-photo { display: block; aspect-ratio: 1400 / 934; object-fit: cover; box-shadow: var(--shadow); background: #10161c; }
+.team-photo.robot-hero { aspect-ratio: 4 / 5; max-width: 520px; }
+
+/* Buttons + forms */
+.btn {
+  border: 1px solid transparent; cursor: pointer; font-family: inherit;
+  transition: background-color .2s, color .2s, box-shadow .2s, transform .2s;
+}
+.btn:hover { background: var(--cyan-hi); color: #06222f; box-shadow: 0 6px 20px rgba(85,198,246,.3); transform: translateY(-1px); }
+.btn.ghost:hover { background: var(--cyan-dim); color: var(--cyan-hi); border-color: var(--cyan); }
+.btn:active { transform: none; }
+input.field, textarea.field { transition: border-color .2s, box-shadow .2s; font-family: inherit; }
+input.field:focus, textarea.field:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(85,198,246,.2); }
+label.field { color: var(--muted); font-weight: 600; }
+
+/* Footer */
+footer.site { background: rgba(5, 8, 11, .7); }
+footer.site nav a { transition: color .2s; }
+
+@media (prefers-reduced-motion: reduce) { .card:hover, .btn:hover { transform: none; } }
