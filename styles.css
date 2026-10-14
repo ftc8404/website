@@ -262,3 +262,29 @@ footer.site { background: rgba(5, 8, 11, .7); }
 footer.site nav a { transition: color .2s; }
 
 @media (prefers-reduced-motion: reduce) { .card:hover, .btn:hover { transform: none; } }
+
+/* ---------- Intro polish (static layers; toggled only by existing classes) ---------- */
+/* load fade is the exposure ramp in hero.js (no CSS layer animation) */
+@keyframes glIn { from { opacity: 0; } to { opacity: 1; } }
+.intro-vignette {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 48%, transparent 55%, rgba(0,0,0,.55) 100%),
+    linear-gradient(180deg, rgba(6,24,36,.18), transparent 30%, transparent 75%, rgba(0,0,0,.5));
+}
+.intro-tagline {
+  position: absolute; left: 0; right: 0; bottom: clamp(70px, 12vh, 120px); z-index: 2;
+  text-align: center; pointer-events: none; color: var(--ink);
+  opacity: 0; transform: translateY(14px);
+  transition: opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1), letter-spacing 1.2s ease;
+  letter-spacing: .1em;
+}
+.intro-tagline b { display: block; font-size: clamp(26px, 4.4vw, 52px); color: var(--cyan-hi, #8fdcff); text-shadow: 0 0 24px rgba(85,198,246,.45); }
+.intro-tagline span { display: block; margin-top: 8px; font-size: clamp(11px, 1.2vw, 14px); color: var(--muted); letter-spacing: .32em; text-transform: uppercase; font-family: "Segoe UI", system-ui, sans-serif; }
+body.intro-done:not(.in-intro) .intro-tagline { opacity: 1; transform: none; letter-spacing: .22em; }
+.hero-fallback.show ~ .intro-tagline { opacity: 1; transform: none; }
+/* Soft handoff from the stage into content */
+body.home main#afterHero { background: linear-gradient(180deg, transparent, rgba(5,8,11,.55) 220px); }
+@media (prefers-reduced-motion: reduce) { #gl canvas { animation: none; } }
+/* Phones: a full-screen overlay doubles compositing at 3x DPR; skip it. */
+@media (max-width: 760px), (pointer: coarse) { .intro-vignette { display: none; } }

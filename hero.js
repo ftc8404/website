@@ -37,7 +37,8 @@ async function start() {
   });
   renderer.setClearColor(0x000000, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMappingExposure = 0; // ramps to EXPOSURE in frame(): no pop at load
+  const EXPOSURE = 1.1;
   // One pixel-ratio cap for the whole intro. A 2× buffer made bloom fill
   // four times the pixels, and a 1× phone buffer with antialiasing off
   // turned the glass edges into stair-steps. Slow GPUs still drop ratio
@@ -91,9 +92,13 @@ async function start() {
           vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
           vec3 V = normalize(cameraPosition - vW);
           float fres = pow(clamp(1.0 - abs(dot(N, V)), 0.0, 1.0), 2.4);
-          float a = ${back ? "(0.03 + fres * 0.2)" : "fres * 0.8"} * opacity;
+          float a = ${back ? "(0.015 + fres * 0.22)" : "fres * 0.85"} * opacity;
           if (a < 0.004) discard;
-          gl_FragColor = vec4(tint, a);
+          // Cheap dispersion read: rims shift cyan -> violet with grazing
+          // angle, a faint warm fringe at the very edge. No extra pass.
+          vec3 rim = mix(vec3(0.55, 0.88, 1.0), vec3(0.78, 0.66, 1.0), fres);
+          rim = mix(rim, vec3(1.0, 0.86, 0.7), smoothstep(0.75, 1.0, fres) * 0.35);
+          gl_FragColor = vec4(mix(tint, rim, ${back ? "0.35" : "0.6"}), a);
         }`,
     });
   }
@@ -653,6 +658,7 @@ async function start() {
     return t * t * (3 - 2 * t);
   }
   let loopOn = true;
+  let pS = progress(), lastT = 0, fadeIn = 0;
   let budgetT = 0, budgetN = 0, slowStreak = 0, relief = 0;
   function applyPixelRatio(pr) {
     renderer.setPixelRatio(pr);
@@ -699,10 +705,24 @@ async function start() {
     if (document.hidden) { loopOn = false; return; }
     requestAnimationFrame(frame);
     const t = clock.getElapsedTime();
-    const p = progress();
+    const dt = Math.min(0.1, t - lastT);
+    lastT = t;
+    const pRaw = progress();
+    // Visual timeline trails the scroll slightly (frame-rate independent),
+    // so beats glide instead of stepping. Snaps on big jumps (anchors,
+    // wheel-lerp instant jumps) so it never lags far behind the page.
+    if (Math.abs(pRaw - pS) > 0.25) pS = pRaw;
+    else pS += (pRaw - pS) * (1 - Math.exp(-dt * 9));
+    if (Math.abs(pRaw - pS) < 1e-4) pS = pRaw;
+    const p = pS;
+    if (fadeIn < 1) {
+      fadeIn = Math.min(1, t / 1.6);
+      renderer.toneMappingExposure = EXPOSURE * fadeIn * fadeIn * (3 - 2 * fadeIn);
+    }
     // Camera: slow 200deg orbit + push-in.
     // Scroll = orbit + push-in. Finale = dive into the blue beam itself.
-    const az = -0.7 + p * 3.4 + Math.sin(t * 0.4) * 0.012;
+    const pe = p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p);
+    const az = -0.7 + (p * 0.55 + pe * 0.45) * 3.4 + Math.sin(t * 0.4) * 0.012;
     const dive = sstep(p, 0.8, 1.0);
     const radius = (7.6 - p * 2.2) * (1 - dive) + 4.2 * dive;
     const camY = (1.7 - p * 0.8) * (1 - dive) + -0.05 * dive + Math.sin(t * 0.53 + 1.7) * 0.05;
@@ -794,9 +814,9 @@ async function start() {
     linkFrame++;
     // Reveal the site chrome once the sequence is finished. Latched with
     // hysteresis so boundary jitter can't flap it back and forth.
-    if (p >= 0.999) {
+    if (pRaw >= 0.999) { // == p >= 0.999 on the raw scroll
       if (document.body.classList.contains("in-intro")) document.body.classList.remove("in-intro");
-    } else if (p < 0.985) {
+    } else if (pRaw < 0.985) { // == p < 0.985 (raw)
       if (!document.body.classList.contains("in-intro")) document.body.classList.add("in-intro");
     }
     // Scroll draws each shaft tip-forward: light travels as you scroll.
